@@ -25,6 +25,11 @@
   a header value, as announced in 0.9.2. Quote it instead, for example `value: ""` for an empty
   header.
 
+### Changes
+
+- Recordings saved from a remote mock server are YAML files now. They were written as a list of
+  numbers before, which couldn't be played back.
+
 ## Version 0.9.2
 
 ### Changes

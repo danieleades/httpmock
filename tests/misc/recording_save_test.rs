@@ -35,3 +35,30 @@ fn saving_the_same_scenario_twice_keeps_both_files() {
     assert!(first.exists());
     assert!(second.exists());
 }
+
+#[test]
+fn a_recording_saved_from_a_remote_server_can_be_played_back() {
+    crate::with_standalone_server();
+    let server = MockServer::connect("localhost:5050");
+    server.mock(|when, then| {
+        when.path("/hello");
+        then.status(202).body("hi");
+    });
+    let recording = server.record(|rule| {
+        rule.filter(|when| {
+            when.any_request();
+        });
+    });
+
+    Client::new().get(server.url("/hello")).send().unwrap();
+
+    let dir = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("remote_recording_save_test");
+    let path = recording.save_to(&dir, "scenario").unwrap();
+
+    let playback_server = MockServer::start();
+    playback_server.playback(path);
+
+    let response = Client::new().get(playback_server.url("/hello")).send().unwrap();
+    assert_eq!(response.status(), 202);
+    assert_eq!(response.text().unwrap(), "hi");
+}

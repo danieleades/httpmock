@@ -515,9 +515,13 @@ impl Handler {
     }
 
     fn handle_read_recording(&self, params: &Path<'_, '_>) -> Result<Response<Bytes>, Error> {
-        let rec = self.state.export_recording(param("id", params)?)?;
-        let status_code = rec.as_ref().map_or(StatusCode::NOT_FOUND, |_| StatusCode::OK);
-        response(status_code, rec)
+        let Some(yaml) = self.state.export_recording(param("id", params)?)? else {
+            return response::<()>(StatusCode::NOT_FOUND, None);
+        };
+        Response::builder()
+            .header("content-type", "application/yaml")
+            .body(yaml)
+            .map_err(ResponseBodyConstruction)
     }
 
     fn handle_load_recording(&self, req: &Request<Bytes>) -> Result<Response<Bytes>, Error> {
