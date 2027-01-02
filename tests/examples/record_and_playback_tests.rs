@@ -438,3 +438,24 @@ fn delete_recording_on_remote_server_test() {
         .unwrap();
     assert_eq!(response.status().as_u16(), 404);
 }
+
+#[cfg(feature = "record")]
+#[test]
+fn playback_on_remote_server_test() {
+    crate::with_standalone_server();
+    let server = MockServer::connect("localhost:5050");
+
+    server.playback_from_yaml(
+        "
+when:
+  path: /recorded
+then:
+  status: 202
+  body: hi
+",
+    );
+
+    let response = Client::new().get(server.url("/recorded")).send().unwrap();
+    assert_eq!(response.status(), 202);
+    assert_eq!(response.text().unwrap(), "hi");
+}

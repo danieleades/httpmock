@@ -25,6 +25,11 @@
   a header value, as announced in 0.9.2. Quote it instead, for example `value: ""` for an empty
   header.
 
+### Changes
+
+- `MockServer::playback` and `MockServer::playback_from_yaml`, and their async variants, now work
+  with a remote mock server. They always panicked before.
+
 ## Version 0.9.2
 
 ### Changes

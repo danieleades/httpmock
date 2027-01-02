@@ -162,6 +162,8 @@ enum RoutePath {
     RecordingCollection,
     #[cfg(feature = "record")]
     SingleRecording,
+    #[cfg(feature = "record")]
+    RecordingPlayback,
 }
 
 /// Routes incoming requests either to the mock server's management API or to the
@@ -200,6 +202,7 @@ impl Handler {
             {
                 path_tree.insert("/__httpmock__/recordings", RoutePath::RecordingCollection);
                 path_tree.insert("/__httpmock__/recordings/:id", RoutePath::SingleRecording);
+                path_tree.insert("/__httpmock__/recordings/playback", RoutePath::RecordingPlayback);
             }
         }
 
@@ -259,7 +262,7 @@ impl Handler {
             #[cfg(feature = "record")]
             (RoutePath::SingleRecording, &Method::DELETE) => self.handle_delete_recording(params),
             #[cfg(feature = "record")]
-            (RoutePath::SingleRecording, &Method::POST) => self.handle_load_recording(req),
+            (RoutePath::RecordingPlayback, &Method::POST) => self.handle_load_recording(req),
             _ => return None,
         };
 

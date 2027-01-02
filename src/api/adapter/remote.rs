@@ -371,7 +371,7 @@ impl MockServerAdapter for RemoteMockServerAdapter {
         // content-type header.
         let request = Request::builder()
             .method(Method::POST)
-            .uri(format!("http://{}/__httpmock__/recordings", self.addr))
+            .uri(format!("http://{}/__httpmock__/recordings/playback", self.addr))
             .body(Bytes::from(recording_file_content.to_owned()))
             .map_err(|e| UpstreamError(e.to_string()))?;
 
