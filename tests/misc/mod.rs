@@ -7,6 +7,8 @@ mod loop_test;
 mod raw_request_test;
 #[cfg(feature = "record")]
 mod recording_save_test;
+#[cfg(feature = "remote")]
+mod remote_delete_test;
 mod runtimes_test;
 #[cfg(feature = "standalone")]
 mod standalone_binary_test;

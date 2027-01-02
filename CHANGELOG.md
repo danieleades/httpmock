@@ -25,6 +25,11 @@
   a header value, as announced in 0.9.2. Quote it instead, for example `value: ""` for an empty
   header.
 
+### Changes
+
+- Deleting a mock, rule or recording that is already gone, for example after `MockServer::reset`, no
+  longer panics with a remote mock server. It already worked with a local one.
+
 ## Version 0.9.2
 
 ### Changes

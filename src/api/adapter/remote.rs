@@ -86,13 +86,7 @@ impl RemoteMockServerAdapter {
         let (status, body) = self.do_request(request).await?;
 
         if status != expected_status {
-            return Err(UpstreamError(format!(
-                "Could not {}. Expected response status {} but was {} (response body = '{}')",
-                context,
-                expected_status.as_u16(),
-                status.as_u16(),
-                body
-            )));
+            return Err(unexpected_status(context, expected_status, status, &body));
         }
 
         Ok(body)
@@ -125,6 +119,17 @@ impl RemoteMockServerAdapter {
         let request = self.build_request(method, path, json_body)?;
         self.send_checked(request, expected_status, context).await?;
         Ok(())
+    }
+
+    /// Deletes what is at `path`. It is fine if it is already gone, as with a local server.
+    async fn delete(&self, path: &str, context: &str) -> Result<(), ServerAdapterError> {
+        let request = self.build_request(Method::DELETE, path, None)?;
+        let (status, body) = self.do_request(request).await?;
+
+        match status {
+            StatusCode::NO_CONTENT | StatusCode::NOT_FOUND => Ok(()),
+            _ => Err(unexpected_status(context, StatusCode::NO_CONTENT, status, &body)),
+        }
     }
 
     async fn do_request(&self, req: Request<Bytes>) -> Result<(StatusCode, String), ServerAdapterError> {
@@ -192,14 +197,8 @@ impl MockServerAdapter for RemoteMockServerAdapter {
     }
 
     async fn delete_mock(&self, mock_id: usize) -> Result<(), ServerAdapterError> {
-        self.request_empty(
-            Method::DELETE,
-            &format!("mocks/{mock_id}"),
-            None,
-            StatusCode::NO_CONTENT,
-            "delete mock from the mock server",
-        )
-        .await
+        self.delete(&format!("mocks/{mock_id}"), "delete mock from the mock server")
+            .await
     }
 
     async fn set_up_to_n_times(&self, mock_id: usize, count: usize) -> Result<(), ServerAdapterError> {
@@ -277,11 +276,8 @@ impl MockServerAdapter for RemoteMockServerAdapter {
 
     #[cfg(feature = "proxy")]
     async fn delete_forwarding_rule(&self, id: usize) -> Result<(), ServerAdapterError> {
-        self.request_empty(
-            Method::DELETE,
+        self.delete(
             &format!("forwarding_rules/{id}"),
-            None,
-            StatusCode::NO_CONTENT,
             "delete forwarding rule from the mock server",
         )
         .await
@@ -305,14 +301,8 @@ impl MockServerAdapter for RemoteMockServerAdapter {
 
     #[cfg(feature = "proxy")]
     async fn delete_proxy_rule(&self, id: usize) -> Result<(), ServerAdapterError> {
-        self.request_empty(
-            Method::DELETE,
-            &format!("proxy_rules/{id}"),
-            None,
-            StatusCode::NO_CONTENT,
-            "delete proxy rule from the mock server",
-        )
-        .await
+        self.delete(&format!("proxy_rules/{id}"), "delete proxy rule from the mock server")
+            .await
     }
 
     #[cfg(feature = "record")]
@@ -333,14 +323,8 @@ impl MockServerAdapter for RemoteMockServerAdapter {
 
     #[cfg(feature = "record")]
     async fn delete_recording(&self, id: usize) -> Result<(), ServerAdapterError> {
-        self.request_empty(
-            Method::DELETE,
-            &format!("recordings/{id}"),
-            None,
-            StatusCode::NO_CONTENT,
-            "delete recording from the mock server",
-        )
-        .await
+        self.delete(&format!("recordings/{id}"), "delete recording from the mock server")
+            .await
     }
 
     #[cfg(feature = "record")]
@@ -381,4 +365,12 @@ impl MockServerAdapter for RemoteMockServerAdapter {
 
         serde_json::from_str(&body).map_err(JsonDeserializationError)
     }
+}
+
+fn unexpected_status(context: &str, expected: StatusCode, actual: StatusCode, body: &str) -> ServerAdapterError {
+    UpstreamError(format!(
+        "Could not {context}. Expected response status {} but was {} (response body = '{body}')",
+        expected.as_u16(),
+        actual.as_u16(),
+    ))
 }
