@@ -63,5 +63,6 @@ fn a_recording_saved_from_a_remote_server_can_be_played_back() {
     assert_eq!(response.text().unwrap(), "hi");
 
     recording.delete();
-    assert!(recording.save_to(&dir, "scenario").is_err());
+    let err = recording.save_to(&dir, "scenario").unwrap_err();
+    assert_eq!(err.to_string(), "No recording data available");
 }
