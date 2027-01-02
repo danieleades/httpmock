@@ -26,7 +26,7 @@ use pollster::FutureExt;
 use crate::{
     Mock,
     api::{
-        LocalMockServerAdapter, ServerAdapter,
+        ServerAdapter,
         spec::{Then, When},
     },
     common::{
@@ -1330,7 +1330,10 @@ const LOCAL_SERVER_ADAPTER_GENERATOR: fn() -> ServerAdapter = || {
     });
 
     let addr = addr_receiver.block_on().expect("Cannot get server address");
-    ServerAdapter::Local(LocalMockServerAdapter::new(addr, state_manager))
+    ServerAdapter::Local {
+        addr,
+        state: state_manager,
+    }
 };
 
 static LOCAL_SERVER_POOL_REF: LazyLock<Arc<Pool<ServerAdapter>>> = LazyLock::new(|| {
