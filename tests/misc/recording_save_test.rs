@@ -44,7 +44,7 @@ fn a_recording_saved_from_a_remote_server_can_be_played_back() {
         when.path("/hello");
         then.status(202).body("hi");
     });
-    let recording = server.record(|rule| {
+    let mut recording = server.record(|rule| {
         rule.filter(|when| {
             when.any_request();
         });
@@ -61,4 +61,7 @@ fn a_recording_saved_from_a_remote_server_can_be_played_back() {
     let response = Client::new().get(playback_server.url("/hello")).send().unwrap();
     assert_eq!(response.status(), 202);
     assert_eq!(response.text().unwrap(), "hi");
+
+    recording.delete();
+    assert!(recording.save_to(&dir, "scenario").is_err());
 }
